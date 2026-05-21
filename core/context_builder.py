@@ -22,7 +22,7 @@ from data.database import (
 )
 from core.time_engine import TimeEngine
 from core.persona import Persona
-from core.trigger_detector import get_proactive_messages
+
 
 PROMPTS_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "prompts")
 
@@ -156,14 +156,7 @@ class ContextBuilder:
         if context_update:
             messages.append({"role": "system", "content": context_update})
 
-        # 8. 注入主动消息（沉默提醒/关系惯性/习惯观察）
-        proactive = get_proactive_messages()
-        if proactive:
-            proactive_text = "你可以自然地说出以下内容（不要逐字念，融入对话）：\n- "
-            proactive_text += "\n- ".join(proactive)
-            messages.append({"role": "system", "content": proactive_text})
-
-        # 9. 添加最近对话历史
+        # 8. 添加最近对话历史
         for msg in recent_messages[-6:]:  # 最近 6 轮
             if msg["role"] in ("user", "assistant"):
                 messages.append({

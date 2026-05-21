@@ -66,11 +66,11 @@ class Engine:
 
         这是一个生成器，yield 每个文本块。
         """
-        # 1. 保存用户输入
-        save_message("user", user_input)
-
-        # 2. 构建完整上下文
+        # 1. 构建完整上下文（先不存消息，避免 context_builder 读到刚存的同一条）
         messages = self.context.build(user_input)
+
+        # 2. 保存用户输入到历史
+        save_message("user", user_input)
 
         # 3. 调用 LLM
         try:
@@ -98,10 +98,53 @@ class Engine:
                 # 5. 后处理：尝试提取记忆
                 self._post_process(full_response, user_input)
 
+            return full_response
+
         except Exception as e:
             error_msg = f"\n[系统] 调用出错了: {str(e)}"
             yield error_msg
             save_message("assistant", error_msg)
+            return ""
+
+    def generate_follow_ups(self, last_response: str, user_input: str) -> List[str]:
+        """在主要回复之后，生成她追发的消息。
+
+        这样她可以连续说多条，而不是一句到底。
+
+        Returns:
+            追发消息文本列表（每条是一条短消息）
+        """
+        from core.conversation_driver import ConversationDriver
+
+        driver = ConversationDriver()
+        count = driver.how_many_follow_ups()
+        if count == 0:
+            return []
+
+        results = []
+        for i in range(count):
+            prompt = (
+                f"你刚刚说了：{last_response}\n\n"
+                f"现在自然地补一句，简短点。"
+                f"不要说'另外'、'还有'、'对了'这类开头。"
+                f"就像聊天时突然想到的补充。"
+            )
+            try:
+                response = self.client.chat.completions.create(
+                    model=self.model,
+                    messages=[{"role": "user", "content": prompt}],
+                    temperature=0.85,
+                    max_tokens=150,
+                )
+                text = response.choices[0].message.content.strip()
+                if text:
+                    save_message("assistant", text)
+                    results.append(text)
+                    last_response = text  # 下一条追发的语境基于上一条
+            except Exception:
+                pass  # 追发失败不影响主流程
+
+        return results
 
     def chat_sync(self, user_input: str) -> str:
         """同步版本，直接返回完整文本。"""
@@ -225,8 +268,23 @@ def run_interactive():
         border_style="cyan",
     ))
 
+    # 启动时：显示她离线期间发来的消息
+    from core.conversation_driver import get_startup_messages as _get_offline
+    offline_msgs = _get_offline()
+    if offline_msgs:
+        console.print(f"\n[dim]💌 她发来了 {len(offline_msgs)} 条消息[/]")
+        import time as _time
+        for msg in offline_msgs:
+            console.print(
+                Panel(msg, title="[cyan]小鹿[/]", border_style="cyan", padding=(0, 1))
+            )
+            _time.sleep(0.4)
+
     while True:
         try:
+            # 主动消息检查：不等用户说话，她先开口
+            _show_proactive_messages(console)
+
             # 用户输入
             user_input = console.input("\n[bold yellow]你[/] ").strip()
 
@@ -267,6 +325,13 @@ def run_interactive():
                         )
                     )
 
+            # 追发：她可能连续说好几条
+            follow_ups = engine.generate_follow_ups(full_text, user_input)
+            for fu_text in follow_ups:
+                console.print(
+                    Panel(fu_text, title="[cyan]小鹿[/]", border_style="cyan", padding=(0, 1))
+                )
+
         except KeyboardInterrupt:
             console.print("\n[cyan]她: 嗯，先这样吧。[/]")
             break
@@ -302,6 +367,30 @@ def _export_archive(console):
     filename = f"relationship_archive_{timestr}.db"
     path = export_db(filename)
     console.print(f"[green]✅ 关系档案已导出: {path}[/]")
+
+
+def _show_proactive_messages(console):
+    """在用户输入前，显示她主动发来的消息。
+
+    效果：不等用户说话，她先弹出一条或多条消息。
+    """
+    from core.trigger_detector import get_proactive_messages
+
+    msgs = get_proactive_messages()
+    if not msgs:
+        return
+
+    import time as _time
+    for msg in msgs:
+        console.print(
+            Panel(
+                msg,
+                title="[cyan]小鹿[/]",
+                border_style="cyan",
+                padding=(0, 1),
+            )
+        )
+        _time.sleep(0.5)  # 模拟真实打字的间隔
 
 
 if __name__ == "__main__":
