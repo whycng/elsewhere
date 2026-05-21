@@ -34,7 +34,8 @@ class TestTriggerConditions:
         from core.recall_scheduler import RecallScheduler, RecallContext
 
         scheduler = RecallScheduler()
-        ctx = RecallContext(absence_hours=2, turn_count=0, stage="stranger")
+        # turn_count=2 避免 first_turn 随机触发干扰
+        ctx = RecallContext(absence_hours=2, turn_count=2, stage="stranger")
         should, _ = scheduler.should_recall(ctx)
         assert not should
 

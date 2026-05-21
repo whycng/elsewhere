@@ -22,6 +22,7 @@ from data.database import (
 )
 from core.time_engine import TimeEngine
 from core.persona import Persona
+from core.life_state import LifeState
 
 
 PROMPTS_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "prompts")
@@ -197,6 +198,19 @@ class ContextBuilder:
         stage_file = STAGE_FILES.get(stage, "stage_stranger.md")
         stage_instructions = _load_prompt(stage_file)
 
+        # 生活状态
+        life = LifeState()
+        life_state_name = life.get_current()
+        life_note = life.get_state_note()
+        life_style = life.get_style()
+        reply_style_map = {
+            "warm": "热情、主动",
+            "normal": "正常",
+            "cold": "冷淡、简短",
+            "short": "简短",
+            "silent": "不想说话",
+        }
+
         # 填充变量
         replacements = {
             "{persona_name}": persona_state.get("name", "小鹿"),
@@ -214,6 +228,8 @@ class ContextBuilder:
             "{today_note}": persona_state.get("today_note", "") or "",
             "{habit_notes}": habit_notes or "",
             "{stage_specific_instructions}": stage_instructions,
+            "{life_note}": life_note,
+            "{life_state_note}": f"{life_state_name}（{reply_style_map.get(life_style, '正常')}）",
         }
 
         for key, value in replacements.items():

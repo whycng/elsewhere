@@ -72,7 +72,10 @@ class Engine:
         # 2. 保存用户输入到历史
         save_message("user", user_input)
 
-        # 3. 调用 LLM
+        # 3. 清空待追发列表
+        self._follow_ups = []
+
+        # 4. 调用 LLM
         try:
             response = self.client.chat.completions.create(
                 model=self.model,
@@ -91,11 +94,21 @@ class Engine:
                         full_response += content
                         yield content
 
-            # 4. 保存助手回复
+            # 5. 拆分多消息：[NEXT] 分隔符
             if full_response.strip():
-                save_message("assistant", full_response)
+                parts = full_response.split("[NEXT]")
+                # 第一条已经 stream 完了
+                main_msg = parts[0].strip()
+                save_message("assistant", main_msg)
 
-                # 5. 后处理：尝试提取记忆
+                # 剩下的存为追发
+                for part in parts[1:]:
+                    text = part.strip()
+                    if text:
+                        save_message("assistant", text)
+                        self._follow_ups.append(text)
+
+                # 6. 后处理：尝试提取记忆
                 self._post_process(full_response, user_input)
 
             return full_response
@@ -105,46 +118,6 @@ class Engine:
             yield error_msg
             save_message("assistant", error_msg)
             return ""
-
-    def generate_follow_ups(self, last_response: str, user_input: str) -> List[str]:
-        """在主要回复之后，生成她追发的消息。
-
-        这样她可以连续说多条，而不是一句到底。
-
-        Returns:
-            追发消息文本列表（每条是一条短消息）
-        """
-        from core.conversation_driver import ConversationDriver
-
-        driver = ConversationDriver()
-        count = driver.how_many_follow_ups()
-        if count == 0:
-            return []
-
-        results = []
-        for i in range(count):
-            prompt = (
-                f"你刚刚说了：{last_response}\n\n"
-                f"现在自然地补一句，简短点。"
-                f"不要说'另外'、'还有'、'对了'这类开头。"
-                f"就像聊天时突然想到的补充。"
-            )
-            try:
-                response = self.client.chat.completions.create(
-                    model=self.model,
-                    messages=[{"role": "user", "content": prompt}],
-                    temperature=0.85,
-                    max_tokens=150,
-                )
-                text = response.choices[0].message.content.strip()
-                if text:
-                    save_message("assistant", text)
-                    results.append(text)
-                    last_response = text  # 下一条追发的语境基于上一条
-            except Exception:
-                pass  # 追发失败不影响主流程
-
-        return results
 
     def chat_sync(self, user_input: str) -> str:
         """同步版本，直接返回完整文本。"""
@@ -325,9 +298,8 @@ def run_interactive():
                         )
                     )
 
-            # 追发：她可能连续说好几条
-            follow_ups = engine.generate_follow_ups(full_text, user_input)
-            for fu_text in follow_ups:
+            # 追发：她可能连续说好几条（来自 [NEXT] 拆分）
+            for fu_text in engine._follow_ups:
                 console.print(
                     Panel(fu_text, title="[cyan]小鹿[/]", border_style="cyan", padding=(0, 1))
                 )
