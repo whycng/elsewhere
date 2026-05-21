@@ -13,8 +13,6 @@ webui/main.py — FastAPI 后端
 import sys
 import os
 import json
-import asyncio
-import threading
 from pathlib import Path
 
 # 确保能找到 core/ 包
@@ -23,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
-from sse_starlette.sse import EventSourceResponse
+
 
 from core.engine import Engine
 from data.database import (
@@ -54,45 +52,30 @@ def get_engine() -> Engine:
 
 @app.post("/chat")
 async def chat(request: Request):
-    """发送消息，SSE 流式返回。"""
+    """发送消息，返回完整回复 + 追发（JSON）。"""
     body = await request.json()
     message = body.get("message", "").strip()
     if not message:
         return {"error": "消息不能为空"}
 
     engine = get_engine()
+
+    # 同步 chat() 需要在线程池跑，避免阻塞事件循环
+    import asyncio
+
+    def _run():
+        resp = ""
+        for c in engine.chat(message):
+            resp += c
+        return resp
+
     loop = asyncio.get_event_loop()
-    queue = asyncio.Queue()
+    response = await loop.run_in_executor(None, _run)
 
-    def producer():
-        """在后台线程运行同步的 chat() 生成器。"""
-        try:
-            for chunk in engine.chat(message):
-                loop.call_soon_threadsafe(queue.put_nowait, ("chunk", chunk))
-            for fu in engine._follow_ups:
-                loop.call_soon_threadsafe(queue.put_nowait, ("fu", fu))
-        except Exception as e:
-            loop.call_soon_threadsafe(queue.put_nowait, ("error", str(e)))
-        finally:
-            loop.call_soon_threadsafe(queue.put_nowait, ("done", None))
-
-    thread = threading.Thread(target=producer, daemon=True)
-    thread.start()
-
-    async def event_generator():
-        while True:
-            typ, data = await queue.get()
-            if typ == "done":
-                break
-            elif typ == "error":
-                yield {"event": "error", "data": data}
-                break
-            elif typ == "fu":
-                yield {"event": "follow_up", "data": data}
-            else:
-                yield {"event": "message", "data": data}
-
-    return EventSourceResponse(event_generator())
+    return {
+        "response": response,
+        "follow_ups": engine._follow_ups,
+    }
 
 
 @app.get("/history")

@@ -235,46 +235,21 @@ async function send() {
       body: JSON.stringify({ message: text }),
     });
 
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-    let currentEvent = 'message';
-    let currentBubble = bubble;
+    const data = await res.json();
 
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
+    if (data.error) {
+      bubble.textContent = '⚠️ ' + data.error;
+    } else {
+      bubble.textContent = data.response;
 
-      buffer += decoder.decode(value, { stream: true });
-
-      // 解析 SSE 格式：event: xxx\ndata: xxx\n\n
-      let idx;
-      while ((idx = buffer.indexOf('\n\n')) !== -1) {
-        const block = buffer.slice(0, idx);
-        buffer = buffer.slice(idx + 2);
-
-        const lines = block.split('\n');
-        for (const line of lines) {
-          if (line.startsWith('event: ')) {
-            currentEvent = line.slice(7).trim();
-          } else if (line.startsWith('data: ')) {
-            const data = line.slice(6);
-
-            if (currentEvent === 'follow_up') {
-              // 追发消息：新建一个气泡
-              currentBubble = document.createElement('div');
-              currentBubble.className = 'message follow_up';
-              area.appendChild(currentBubble);
-              currentBubble.textContent = data;
-            } else if (currentEvent === 'error') {
-              currentBubble.textContent = '⚠️ ' + data;
-            } else {
-              // 普通消息：追加到当前气泡
-              currentBubble.textContent += data;
-            }
-            area.scrollTop = area.scrollHeight;
-          }
-        }
+      // 追发消息
+      if (data.follow_ups && data.follow_ups.length > 0) {
+        data.follow_ups.forEach(fu => {
+          const fuBubble = document.createElement('div');
+          fuBubble.className = 'message follow_up';
+          fuBubble.textContent = fu;
+          area.appendChild(fuBubble);
+        });
       }
     }
 
