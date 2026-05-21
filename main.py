@@ -62,10 +62,11 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 示例：
-  python main.py                          # 启动交互模式（自动读取 config.json）
-  python main.py --model gpt-4o           # 使用 GPT-4o（覆盖 config.json）
+  python main.py                          # CLI 交互模式
+  python main.py --web                   # Web UI 模式
+  python main.py --model gpt-4o           # 指定模型
   python main.py --once "你好"             # 单次对话
-  OPENAI_BASE_URL=https://api.deepseek.com python main.py  # 使用 DeepSeek
+  python main.py --init                   # 初始化数据库
         """,
     )
     parser.add_argument(
@@ -82,6 +83,11 @@ def main():
         "--init",
         action="store_true",
         help="初始化数据库（首次使用需运行一次）",
+    )
+    parser.add_argument(
+        "--web",
+        action="store_true",
+        help="启动 Web UI（浏览器访问）",
     )
 
     args = parser.parse_args()
@@ -100,6 +106,13 @@ def main():
     # 设置环境变量
     if args.model:
         os.environ["OPENAI_MODEL"] = args.model
+
+    # Web UI 模式
+    if args.web:
+        from webui.main import start_webui
+        port = int(os.getenv("PORT", "8765"))
+        start_webui(port=port)
+        return
 
     # 单次对话模式
     if args.once:
