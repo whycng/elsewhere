@@ -206,13 +206,24 @@ def get_upcoming_events() -> list:
     return [dict(r) for r in rows]
 
 
-def get_recent_events(limit: int = 10) -> list:
-    """获取近期事件。"""
+def get_recent_events(limit: int = 10, status: Optional[str] = None) -> list:
+    """获取近期事件。
+
+    Args:
+        limit: 返回条数
+        status: 筛选状态 None=全部 'happened' 'upcoming'
+    """
     conn = get_connection()
-    rows = conn.execute(
-        "SELECT * FROM events WHERE status = 'happened' ORDER BY created_at DESC LIMIT ?",
-        (limit,),
-    ).fetchall()
+    if status:
+        rows = conn.execute(
+            "SELECT * FROM events WHERE status = ? ORDER BY created_at DESC LIMIT ?",
+            (status, limit),
+        ).fetchall()
+    else:
+        rows = conn.execute(
+            "SELECT * FROM events ORDER BY created_at DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
     conn.close()
     return [dict(r) for r in rows]
 
