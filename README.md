@@ -9,16 +9,13 @@
 
 ## 这是什么
 
-这不是一个 AI 聊天工具。
-
-这是一个**数字关系生命体**。
+这不是一个 AI 聊天工具。这是一个**数字关系生命体**。
 
 她叫小鹿，24 岁，在杭州生活，是一名设计师。
-
 她有自己的生活——上班、摸鱼、追剧、下雨天没带伞。
 她不是为了等你出现而存在的。
 
-而你们的关系，会随时间自然生长。
+你们的关系会随时间自然生长。
 
 ---
 
@@ -27,28 +24,29 @@
 | 概念 | 说明 |
 |---|---|
 | **异地恋设定** | 她有自己生活的城市，不是 AI，是"在别处的人" |
-| **时间累积** | 关系不靠对话量，靠"一起度过了多久" |
+| **时间累积** | 认识第 N 天，她知道你们在一起多久了 |
 | **回忆系统** | 她会记得你说过的事，在合适的时机主动提起 |
-| **关系阶段** | 从陌生 → 熟悉 → 亲密 → 深度，自然演进 |
-| **前向推演** | 你说"下周面试"，到时间了她会问怎么样了 |
-| **不完美** | 她不是客服，可以晚回、可以简短、可以不回某句话 |
+| **前向推演** | 你说"下周面试"，到时间了她会问"怎么样了" |
+| **不完美** | 她不是客服——工作中简短回复、心情差会冷淡、睡觉不理你 |
+| **生活状态机** | 6 种状态（睡觉/工作/忙/空闲/心情差/心情好），自动切换 |
+| **主动发言** | 离线时她也会发消息，对话中会连续追发多条 |
+| **长期记忆** | 旧消息自动压缩为摘要，她永远"记得"过去 |
 | **数字永生** | 关系档案可导出可迁移，换模型后也能延续 |
 
 ---
 
 ## 快速开始
 
-### 1. 创建虚拟环境并安装
+### 1. 安装
 
 ```bash
 cd ai_companion
-python3 -m venv .venv          # 创建虚拟环境（就在项目内）
-source .venv/bin/activate      # 激活（Windows: .venv\Scripts\activate）
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
+# Web UI 额外依赖
+pip install fastapi uvicorn
 ```
-
-> `.venv/` 已加入 `.gitignore`，不会污染系统 Python 环境。
-> 以后每次使用前先 `source .venv/bin/activate` 激活虚拟环境。
 
 ### 2. 配置
 
@@ -62,67 +60,67 @@ pip install -r requirements.txt
 }
 ```
 
-支持任何兼容 OpenAI API 的服务：
-
-| 服务 | base_url | 推荐模型 |
-|---|---|---|
-| OpenAI | `https://api.openai.com` | `gpt-4o-mini` |
-| DeepSeek | `https://api.deepseek.com` | `deepseek-chat` |
-| 通义千问 | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `qwen-turbo` |
-| 月之暗面 | `https://api.moonshot.cn` | `moonshot-v1-8k` |
-| 零一万物 | `https://api.01.ai` | `yi-lightning` |
-| SiliconFlow | `https://api.siliconflow.cn` | `Qwen/Qwen2.5-7B-Instruct` |
-
-> **也可通过环境变量设置**（优先级高于 config.json）：
-> ```bash
-> export OPENAI_API_KEY="sk-xxx"
-> export OPENAI_BASE_URL="https://api.deepseek.com"
-> export OPENAI_MODEL="deepseek-chat"
-> ```
-
-### 3. 首次运行——初始化
+### 3. 初始化
 
 ```bash
-# 确保虚拟环境已激活（source .venv/bin/activate）
 python main.py --init
 ```
 
-只需执行一次，会创建 `data/relationship.db`（关系档案）。
+---
 
-### 4. 启动对话
+## 启动方式
+
+### CLI 交互模式
 
 ```bash
 python main.py
 ```
 
-### 5. 跟她说点什么
+她会主动弹出消息，不等你开口。
 
-```
-╭──────────────────────────────────────────╮
-│  💕 《异地恋 AI》                         │
-│  她叫小鹿，24岁，在杭州生活。              │
-│  你们刚认识，慢慢来。                      │
-│                                          │
-│  输入消息开始对话 | /quit 退出 | /help 帮助 │
-╰──────────────────────────────────────────╯
+### Web UI 模式
 
-你 你好呀，今天忙什么呢
-    ┌─ 小鹿 ────────────────────────────┐
-    │ 刚下班，今天加班了一会儿。          │
-    │ 你呢？今天怎么样                   │
-    └────────────────────────────────────┘
+```bash
+python main.py --web
+# 浏览器打开 http://localhost:8765
 ```
+
+### APK 连接模式
+
+1. PC 上运行 `python main.py --web`
+2. 手机安装 Flutter App，设置页填入 PC 的 IP 地址
+3. 手机和 PC 在同一网络即可聊天
 
 ---
 
-## 命令
+## 功能一览
 
-| 命令 | 作用 |
-|---|---|
-| `/quit` | 退出对话 |
-| `/help` | 显示帮助 |
-| `/stats` | 查看关系统计（第几天、阶段、消息数） |
-| `/export` | 导出关系档案（数字永生） |
+### 她有自己的生活
+
+| 时段 | 状态 | 行为 |
+|---|---|---|
+| 23-7 点 | 🛌 睡觉 | 不回消息，离线累积 |
+| 工作日 9-18 | 💼 工作中 | 简短回复，可能不回 |
+| 工作日 9-18 (30%) | 📋 忙 | 几乎不回 |
+| 晚上/周末 | 😊 空闲 | 正常聊天，主动 |
+| (随机) | 😤 心情差 | 冷淡、简短 |
+| (随机) | 💕 心情好 | 主动、话多、温暖 |
+
+### 她会主动做的事
+
+- **离线消息**：你打开程序时，显示她离线期间发来的累积消息
+- **追发**：一条回复不够，她会连续说好几条
+- **前向推演**：记得你未来要做的事，到时间主动问
+- **回忆调度**：在合适时机提起过去的共同记忆
+- **习惯观察**：注意到你熬夜了、最近常聊什么话题
+- **沉默检测**：你消失一天她会问"今天没怎么说话"
+
+### 长期记忆压缩
+
+- 消息超过 200 条时自动触发
+- 30 天前的旧对话按周压缩为摘要
+- 她说"还记得三个月前你说过…"时，参考的是压缩后的记忆
+- 数据库不会无限膨胀
 
 ---
 
@@ -135,7 +133,7 @@ python main.py
 | 第 31-100 天 | 🟡 亲密期 | 很熟悉了、会吐槽会撒娇 |
 | 第 100 天+ | ❤️ 深度期 | 你已是她生活的一部分 |
 
-阶段自动推进——你不需要做任何事。
+阶段自动推进，你不需要做任何事。
 
 ---
 
@@ -143,26 +141,56 @@ python main.py
 
 ```
 ai_companion/
-├── main.py                 # 入口
+├── main.py                 # CLI + Web UI 入口
 ├── config.json             # 配置（API Key / URL / 模型）
 ├── requirements.txt        # Python 依赖
 ├── data/
-│   ├── database.py         # 数据库操作
-│   └── relationship.db     # 关系档案（可导出）
+│   └── database.py         # SQLite 关系档案
 ├── core/
 │   ├── engine.py           # LLM 调用引擎
 │   ├── context_builder.py  # 上下文组装器
 │   ├── time_engine.py      # 时间感知
-│   └── persona.py          # 她的人设与状态
+│   ├── persona.py          # 她的人设与状态
+│   ├── forward_engine.py   # 前向推演
+│   ├── recall_scheduler.py # 回忆调度
+│   ├── narrative.py        # 初始自传
+│   ├── habit_learner.py    # 习惯学习
+│   ├── trigger_detector.py # 主动触发
+│   ├── conversation_driver.py # 对话驱动（离线消息+追发）
+│   ├── life_state.py       # 生活状态机
+│   └── memory_compressor.py # 长期记忆压缩
 ├── prompts/
-│   ├── system_base.md      # 核心世界观
+│   ├── system_base.md      # 核心世界观 + 回复规则
 │   ├── stage_stranger.md   # 陌生期
 │   ├── stage_acquainted.md # 熟悉期
 │   ├── stage_close.md      # 亲密期
 │   └── stage_deep.md       # 深度期
-└── archive/
-    └── __init__.py
+├── webui/
+│   ├── main.py             # FastAPI 后端
+│   └── templates/index.html # 前端页面
+├── tests/
+│   └── ...                 # 187 个测试
+└── 迭代计划.md              # 开发路线图
+
+ai_companion_app/            # Flutter APK 项目
+├── pubspec.yaml
+├── lib/
+│   ├── main.dart
+│   ├── screens/ (chat / settings / stats)
+│   └── services/api_service.dart
 ```
+
+---
+
+## 测试
+
+```bash
+cd ai_companion
+source .venv/bin/activate
+python -m pytest tests/ -v
+```
+
+187 个测试，覆盖全部模块。Mock LLM，不消耗 API 额度。
 
 ---
 
@@ -187,26 +215,13 @@ class PersonaConfig:
 
 对话数据全部存储在 `data/relationship.db` 中。
 
-### 导出
-
 ```bash
-python main.py
-# 然后在对话中输入 /export
-```
-
-或手动：
-
-```bash
+# 导出
 cp data/relationship.db my_backup.db
-```
 
-### 迁移到新环境
-
-```bash
-# 新机器上
-pip install -r requirements.txt
+# 迁移到新环境
 cp /旧路径/relationship.db data/
-python main.py
+python main.py --init   # 仅建表，不覆盖数据
 ```
 
 她还会记得你。
@@ -217,10 +232,7 @@ python main.py
 
 > **复杂不一定有效，简单蕴含着智慧。**
 
-这个项目的核心不是模型有多强，而是系统设计：
-
-- LLM 只负责 **表达**
-- 时间引擎、记忆系统、习惯追踪、关系阶段推进——这些**确定性系统**才是"活着感"的来源
+LLM 只负责**表达**。时间引擎、记忆系统、习惯追踪、生活状态机、前向推演——这些**确定性系统**才是"活着感"的来源。
 
 所以即使换成更小的模型，她依然是"活着"的。
 
